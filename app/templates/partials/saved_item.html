@@ -1,0 +1,25 @@
+{% set segment = segment if segment is defined else seg %}
+<div class="saved-item" data-id="{{ segment.id }}">
+  <button class="saved-run"
+          hx-post="{{ url_for('segments.run_saved_segment', segment_id=segment.id) }}"
+          hx-target="#results-region"
+          hx-swap="innerHTML">
+    <div class="saved-name">{{ segment.name }}</div>
+    {% if segment.description %}
+      <div class="saved-desc">{{ segment.description }}</div>
+    {% endif %}
+    <div class="saved-meta">
+      {% if segment.last_run_at %}
+        Last run {{ segment.last_run_at.strftime('%b %d') }}
+      {% else %}
+        Never run
+      {% endif %}
+    </div>
+  </button>
+  <button class="saved-delete"
+          hx-delete="{{ url_for('segments.delete_saved_segment', segment_id=segment.id) }}"
+          hx-target="closest .saved-item"
+          hx-swap="outerHTML"
+          hx-confirm="Delete this saved segment?"
+          aria-label="Delete">×</button>
+</div>

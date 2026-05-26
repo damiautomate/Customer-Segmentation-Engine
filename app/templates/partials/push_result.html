@@ -1,0 +1,17 @@
+<div class="push-result {{ 'success' if result.success else 'fail' }}">
+  {% if result.success %}
+    <div class="push-result-icon">✓</div>
+    <div class="push-result-body">
+      <h4>Pushed to ActiveCampaign</h4>
+      <p>{{ result.contacts_processed }} contacts processed
+        {% if result.contacts_failed %}· <span class="muted">{{ result.contacts_failed }} failed</span>{% endif %}
+      </p>
+    </div>
+  {% else %}
+    <div class="push-result-icon">✕</div>
+    <div class="push-result-body">
+      <h4>Push failed</h4>
+      <p>{{ result.error_message or "Unknown error" }}</p>
+    </div>
+  {% endif %}
+</div>

@@ -1,0 +1,12 @@
+<div class="saved-segments">
+  <div id="saved-list" class="saved-list">
+    {% for seg in saved_segments %}
+      {% include "partials/saved_item.html" %}
+    {% endfor %}
+  </div>
+  <div id="saved-empty" class="empty-mini" {% if saved_segments %}style="display:none"{% endif %}>
+    <div class="empty-mini-icon">⬡</div>
+    <p class="empty-mini-text">No saved segments yet.</p>
+    <p class="empty-mini-hint">Build a query, then click <em>Save segment</em> in the result header to keep it.</p>
+  </div>
+</div>

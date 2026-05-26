@@ -1,0 +1,113 @@
+<div class="results" data-query-signature='{{ query_signature|e }}'>
+
+  <!-- KPI strip -->
+  <div class="kpi-strip">
+    <div class="kpi-card">
+      <div class="kpi-label">Customers</div>
+      <div class="kpi-value">{{ "{:,}".format(result.total_count) }}</div>
+      <div class="kpi-spark"><svg viewBox="0 0 60 20" preserveAspectRatio="none"><polyline points="0,15 10,12 20,14 30,8 40,10 50,5 60,7" /></svg></div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Total revenue</div>
+      <div class="kpi-value">${{ "{:,.0f}".format(result.total_revenue) }}</div>
+      <div class="kpi-spark"><svg viewBox="0 0 60 20" preserveAspectRatio="none"><polyline points="0,17 10,14 20,15 30,10 40,8 50,6 60,4" /></svg></div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Avg order value</div>
+      <div class="kpi-value">${{ "{:,.0f}".format(result.avg_order_value) }}</div>
+      <div class="kpi-spark"><svg viewBox="0 0 60 20" preserveAspectRatio="none"><polyline points="0,10 10,11 20,9 30,12 40,8 50,10 60,9" /></svg></div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Avg orders / customer</div>
+      <div class="kpi-value">{{ "%.1f"|format(result.avg_orders) }}</div>
+      <div class="kpi-spark"><svg viewBox="0 0 60 20" preserveAspectRatio="none"><polyline points="0,14 10,12 20,11 30,10 40,9 50,8 60,7" /></svg></div>
+    </div>
+  </div>
+
+  <!-- Result toolbar -->
+  <div class="result-toolbar">
+    <div class="result-toolbar-left">
+      {% if query_kind == 'smart' and smart_meta %}
+        <span class="badge badge-smart">SMART</span>
+        <span class="result-title">{{ smart_meta.name }}</span>
+      {% elif query_kind == 'saved' and saved_segment %}
+        <span class="badge badge-saved">SAVED</span>
+        <span class="result-title">{{ saved_segment.name }}</span>
+      {% else %}
+        <span class="badge badge-manual">MANUAL</span>
+        <span class="result-title">Filter result</span>
+      {% endif %}
+      <span class="result-count">
+        Showing <strong>{{ result.rows|length }}</strong> of <strong>{{ "{:,}".format(result.total_count) }}</strong>
+      </span>
+    </div>
+
+    <div class="result-toolbar-right">
+      <button class="link-btn" onclick="window.cisSaveSegmentDialog()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/></svg>
+        Save segment
+      </button>
+    </div>
+  </div>
+
+  {% if not result.rows %}
+    <div class="no-results">
+      <p>No customers match these filters.</p>
+      <p class="muted">Try widening date range or relaxing one criterion.</p>
+    </div>
+  {% else %}
+
+  <!-- Results table -->
+  <div class="table-wrap">
+    <table class="results-table">
+      <thead>
+        <tr>
+          <th class="col-check">
+            <input type="checkbox" id="select-all" onchange="window.cisToggleAll(this)" />
+          </th>
+          <th class="col-customer">Customer</th>
+          <th class="col-loc">Location</th>
+          <th class="col-num">Orders</th>
+          <th class="col-num">LTV</th>
+          <th class="col-num">AOV</th>
+          <th class="col-num">Last order</th>
+          <th class="col-num">Days idle</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in result.rows %}
+          <tr data-customer-id="{{ r.id }}">
+            <td class="col-check">
+              <input type="checkbox" class="row-check" value="{{ r.id }}" onchange="window.cisRowToggle()" />
+            </td>
+            <td class="col-customer">
+              <div class="customer-name">{{ r.name or '—' }}</div>
+              <div class="customer-email">{{ r.email }}{% if r.company %} · {{ r.company }}{% endif %}</div>
+            </td>
+            <td class="col-loc">
+              {% if r.city or r.country %}
+                <div>{{ r.city or '—' }}</div>
+                <div class="muted-sm">{{ r.country }}</div>
+              {% else %}<span class="muted">—</span>{% endif %}
+            </td>
+            <td class="col-num">{{ r.order_count }}</td>
+            <td class="col-num strong">${{ "{:,.0f}".format(r.lifetime_value) }}</td>
+            <td class="col-num">${{ "{:,.0f}".format(r.avg_order_value) }}</td>
+            <td class="col-num">
+              {% if r.last_order_date %}{{ r.last_order_date }}{% else %}<span class="muted">—</span>{% endif %}
+            </td>
+            <td class="col-num">
+              {% set d = r.days_since_last_order %}
+              <span class="days-badge {{ 'critical' if d > 180 else 'warn' if d > 90 else 'ok' }}">{{ d }}d</span>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="result-footer">
+    <span class="muted">First {{ result.rows|length }} rows shown · export CSV for full {{ "{:,}".format(result.total_count) }}.</span>
+  </div>
+  {% endif %}
+</div>

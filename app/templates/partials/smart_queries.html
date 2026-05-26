@@ -1,0 +1,41 @@
+<div class="smart-queries">
+  {% for q in smart_queries %}
+    <details class="smart-card" {% if loop.first %}open{% endif %}>
+      <summary class="smart-card-summary">
+        <span class="smart-num">{{ "%02d"|format(loop.index) }}</span>
+        <div>
+          <h4 class="smart-title">{{ q.name }}</h4>
+          <p class="smart-desc">{{ q.description }}</p>
+        </div>
+        <span class="smart-chevron">↓</span>
+      </summary>
+
+      <form class="smart-form"
+            hx-post="{{ url_for('segments.run_smart') }}"
+            hx-target="#results-region"
+            hx-swap="innerHTML"
+            hx-indicator="#loading-bar">
+        <input type="hidden" name="smart_key" value="{{ q.key }}" />
+
+        {% for p in q.params %}
+          <div class="field">
+            <label class="field-label">
+              {{ p.label }}
+              {% if p.required %}<span class="required-mark">*</span>{% endif %}
+            </label>
+            <input
+              type="{{ p.type }}"
+              name="{{ p.key }}"
+              {% if p.default is defined %}value="{{ p.default }}"{% endif %}
+              {% if p.required %}required{% endif %}
+              placeholder="—" />
+          </div>
+        {% endfor %}
+
+        <button type="submit" class="btn-primary btn-block">
+          Run query
+        </button>
+      </form>
+    </details>
+  {% endfor %}
+</div>

@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>{% block title %}Customer Intelligence{% endblock %}</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@300;400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
+
+<link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+
+<script src="https://unpkg.com/htmx.org@2.0.2"></script>
+<script defer src="https://unpkg.com/alpinejs@3.14.1/dist/cdn.min.js"></script>
+</head>
+<body x-data="appState()" :class="{ 'sidebar-open': sidebarOpen }">
+
+<!-- ─── TOP BAR ────────────────────────────────────────── -->
+<header class="topbar">
+  <div class="topbar-left">
+    <button class="icon-btn sidebar-toggle" @click="sidebarOpen = !sidebarOpen" aria-label="Toggle filters">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="15" y2="12"/><line x1="3" y1="18" x2="18" y2="18"/></svg>
+    </button>
+    <div class="brand">
+      <div class="brand-mark">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <circle cx="12" cy="12" r="9"/>
+          <circle cx="12" cy="12" r="4"/>
+          <path d="M12 3v4M12 17v4M3 12h4M17 12h4"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <span class="brand-title">Customer Intelligence</span>
+        <span class="brand-sub">Segmentation Engine <em>v1</em></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="topbar-right">
+    <div class="status-pill" title="Last sync">
+      {% if last_sync %}
+        <span class="status-dot {{ 'ok' if last_sync.status == 'success' else 'err' if last_sync.status == 'failed' else 'pending' }}"></span>
+        <span class="status-label">{{ last_sync.started_at.strftime('%b %d · %H:%M UTC') }}</span>
+      {% else %}
+        <span class="status-dot pending"></span>
+        <span class="status-label">No sync yet</span>
+      {% endif %}
+    </div>
+    <div class="metric-mini" title="Customers in database">
+      <span class="metric-mini-value">{{ "{:,}".format(customer_count) }}</span>
+      <span class="metric-mini-label">contacts</span>
+    </div>
+    <div class="metric-mini" title="Invoices in database">
+      <span class="metric-mini-value">{{ "{:,}".format(invoice_count) }}</span>
+      <span class="metric-mini-label">invoices</span>
+    </div>
+  </div>
+</header>
+
+<!-- ─── LAYOUT ─────────────────────────────────────────── -->
+<div class="layout">
+
+  <!-- ─── SIDEBAR ───────────────────────────────────── -->
+  <aside class="sidebar" x-show="sidebarOpen || isDesktop" x-transition>
+    <nav class="tab-nav">
+      <button class="tab" :class="{ active: tab === 'manual' }" @click="tab = 'manual'">
+        <span class="tab-num">01</span>
+        <span class="tab-text">Manual Filters</span>
+      </button>
+      <button class="tab" :class="{ active: tab === 'smart' }" @click="tab = 'smart'">
+        <span class="tab-num">02</span>
+        <span class="tab-text">Smart Queries</span>
+      </button>
+      <button class="tab" :class="{ active: tab === 'saved' }" @click="tab = 'saved'">
+        <span class="tab-num">03</span>
+        <span class="tab-text">Saved</span>
+      </button>
+    </nav>
+
+    <div class="tab-panel" x-show="tab === 'manual'">
+      {% include "partials/filters.html" %}
+    </div>
+
+    <div class="tab-panel" x-show="tab === 'smart'">
+      {% include "partials/smart_queries.html" %}
+    </div>
+
+    <div class="tab-panel" x-show="tab === 'saved'">
+      {% include "partials/saved_segments.html" %}
+    </div>
+  </aside>
+
+  <!-- ─── MAIN CANVAS ──────────────────────────────── -->
+  <main class="canvas">
+    <div class="canvas-header">
+      <div>
+        <h1 class="canvas-title">Build a segment <em class="serif">to push.</em></h1>
+        <p class="canvas-sub">Compose filters or pick a smart query. Results refresh live as you change inputs.</p>
+      </div>
+      {% if not zoho_ready %}
+        <div class="alert">
+          <strong>Zoho not configured.</strong> Add credentials in <code>.env</code> to enable sync.
+        </div>
+      {% endif %}
+    </div>
+
+    <!-- Default empty state; HTMX replaces this container -->
+    <div id="results-region" class="results-region">
+      {% include "partials/empty_state.html" %}
+    </div>
+  </main>
+</div>
+
+<!-- ─── PUSH MODAL ──────────────────────────────────── -->
+<div class="modal-backdrop" x-show="pushModalOpen" x-transition @click.self="pushModalOpen = false">
+  <div class="modal" x-show="pushModalOpen">
+    <div class="modal-header">
+      <h3 class="modal-title">Push to ActiveCampaign</h3>
+      <button class="icon-btn" @click="pushModalOpen = false" aria-label="Close">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+
+    {% if ac_ready %}
+    <form id="push-form" hx-post="{{ url_for('segments.push_to_ac') }}" hx-target="#push-result" hx-swap="innerHTML">
+      <div class="modal-body">
+        <p class="modal-lead">
+          <span x-text="selectedCount"></span> customers selected.
+          Tag and list assignment is optional but recommended.
+        </p>
+
+        <div class="field">
+          <label class="field-label">Segment label <span class="field-hint">for the audit log</span></label>
+          <input type="text" name="segment_label" placeholder="e.g. Q2 win-back" />
+        </div>
+
+        <div class="field">
+          <label class="field-label">Tag <span class="field-hint">applied to every contact</span></label>
+          <input type="text" name="ac_tag" placeholder="e.g. q2-winback-2026" />
+        </div>
+
+        <div class="field">
+          <label class="field-label">List ID <span class="field-hint">optional</span></label>
+          <input type="text" name="ac_list_id" placeholder="numeric list id" />
+        </div>
+
+        <!-- Selected customer ids injected via JS -->
+        <div id="selected-ids-container"></div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn-ghost" @click="pushModalOpen = false">Cancel</button>
+        <button type="submit" class="btn-primary">
+          Push <span x-text="selectedCount"></span> contacts
+        </button>
+      </div>
+    </form>
+    <div id="push-result"></div>
+    {% else %}
+      <div class="modal-body">
+        <p class="alert">ActiveCampaign is not configured. Add <code>ACTIVECAMPAIGN_API_URL</code> and <code>ACTIVECAMPAIGN_API_KEY</code> to <code>.env</code>.</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-ghost" @click="pushModalOpen = false">Close</button>
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- ─── ACTION BAR (sticky bottom when rows selected) ── -->
+<div class="action-bar" x-show="selectedCount > 0" x-transition>
+  <div class="action-bar-inner">
+    <div class="action-bar-info">
+      <span class="action-bar-count" x-text="selectedCount"></span>
+      <span class="action-bar-label">customers selected</span>
+    </div>
+    <div class="action-bar-actions">
+      <button class="btn-ghost" @click="clearSelection()">Clear</button>
+      <button class="btn-secondary" @click="exportCsv()">Export CSV</button>
+      <button class="btn-primary" @click="openPushModal()">Push to ActiveCampaign →</button>
+    </div>
+  </div>
+</div>
+
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

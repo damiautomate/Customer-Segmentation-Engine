@@ -1,0 +1,134 @@
+<form id="filter-form"
+      hx-post="{{ url_for('segments.run_segment') }}"
+      hx-target="#results-region"
+      hx-swap="innerHTML"
+      hx-indicator="#loading-bar"
+      hx-trigger="change delay:300ms, submit"
+      class="filter-form">
+
+  <div class="filter-group">
+    <h4 class="filter-group-title">Time window</h4>
+    <div class="field-row">
+      <div class="field">
+        <label class="field-label">From</label>
+        <input type="date" name="date_from" />
+      </div>
+      <div class="field">
+        <label class="field-label">To</label>
+        <input type="date" name="date_to" />
+      </div>
+    </div>
+  </div>
+
+  <div class="filter-group">
+    <h4 class="filter-group-title">Product</h4>
+    <div class="field">
+      <label class="field-label">Bought <span class="field-hint">contains</span></label>
+      <input type="text" name="product_name" placeholder="product name…" />
+    </div>
+    <div class="field">
+      <label class="field-label">Never bought <span class="field-hint">contains</span></label>
+      <input type="text" name="product_name_excluded" placeholder="cross-sell target…" />
+    </div>
+  </div>
+
+  <div class="filter-group">
+    <h4 class="filter-group-title">Location</h4>
+    <div class="field">
+      <label class="field-label">Country</label>
+      <select name="country">
+        <option value="">All</option>
+        {% for c in countries %}
+          <option value="{{ c }}">{{ c }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label class="field-label">State</label>
+        <input type="text" name="state" placeholder="—" />
+      </div>
+      <div class="field">
+        <label class="field-label">City</label>
+        <input type="text" name="city" placeholder="—" />
+      </div>
+    </div>
+  </div>
+
+  <div class="filter-group">
+    <h4 class="filter-group-title">Order volume</h4>
+    <div class="field-row">
+      <div class="field">
+        <label class="field-label">Min orders</label>
+        <input type="number" min="0" name="min_order_count" placeholder="0" />
+      </div>
+      <div class="field">
+        <label class="field-label">Max orders</label>
+        <input type="number" min="0" name="max_order_count" placeholder="∞" />
+      </div>
+    </div>
+  </div>
+
+  <div class="filter-group">
+    <h4 class="filter-group-title">Revenue</h4>
+    <div class="field-row">
+      <div class="field">
+        <label class="field-label">Min LTV</label>
+        <input type="number" min="0" step="0.01" name="min_revenue" placeholder="0" />
+      </div>
+      <div class="field">
+        <label class="field-label">Max LTV</label>
+        <input type="number" min="0" step="0.01" name="max_revenue" placeholder="∞" />
+      </div>
+    </div>
+    <div class="field">
+      <label class="field-label">Min AOV</label>
+      <input type="number" min="0" step="0.01" name="min_avg_order_value" placeholder="0" />
+    </div>
+  </div>
+
+  <div class="filter-group">
+    <h4 class="filter-group-title">Activity</h4>
+    <div class="field">
+      <label class="field-label">Status</label>
+      <select name="status_filter">
+        <option value="">Any</option>
+        <option value="active">Active (≤ 90 days)</option>
+        <option value="lapsed">Lapsed (&gt; 180 days)</option>
+      </select>
+    </div>
+    <div class="field">
+      <label class="field-label">Min days since last order</label>
+      <input type="number" min="0" name="min_days_since_last_order" placeholder="—" />
+    </div>
+  </div>
+
+  <div class="filter-group">
+    <h4 class="filter-group-title">Sort by</h4>
+    <div class="field-row">
+      <div class="field">
+        <select name="sort_by">
+          <option value="lifetime_value">Lifetime value</option>
+          <option value="order_count">Order count</option>
+          <option value="last_order">Last order</option>
+          <option value="avg_order_value">Avg order value</option>
+          <option value="name">Name</option>
+        </select>
+      </div>
+      <div class="field">
+        <select name="sort_dir">
+          <option value="desc">High → low</option>
+          <option value="asc">Low → high</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <button type="submit" class="btn-primary btn-block">
+    Run segment
+  </button>
+
+  <div id="loading-bar" class="htmx-indicator">
+    <div class="loading-pulse"></div>
+  </div>
+</form>
